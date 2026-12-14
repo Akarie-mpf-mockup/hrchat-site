@@ -59,7 +59,7 @@ function initSwitch(sec) {
   }
   let manual=false;
   btns.forEach(b=>b.addEventListener('click',()=>{manual=true;set(b.dataset.v)}));
-  set('board');
+  set(REDUCE ? 'chat' : 'board');
   new ResizeObserver(()=>{const b=sw.querySelector('.on');pill.style.width=b.offsetWidth+'px';pill.style.transform='translateX('+(b.offsetLeft-4)+'px)'}).observe(sw);
   if(ANIM) ScrollTrigger.create({trigger:view,start:'top 60%',once:true,onEnter:()=>setTimeout(()=>{if(!manual)set('chat')},900)});
 }
@@ -95,26 +95,53 @@ function initPhone(pid, opts = {}) {
   const ph = document.getElementById(pid); if (!ph) return;
   const H = ph.querySelector('.chh'), Bd = ph.querySelector('.bd');
   const ctrls = [...document.querySelectorAll(`#${pid}Dots button` + (opts.capt ? `, #${opts.capt} button` : ''))];
-  let cur=-1,timers=[],loop,paused=false;
+  let cur=-1, timers=[], loop, paused=false;
+  function suspend(){
+    clearInterval(loop);
+    for(const item of timers){
+      clearTimeout(item.id);
+      item.remaining = Math.max(0,item.due-performance.now());
+    }
+    ph.classList.add('paused');
+  }
+  function schedule(item){
+    item.due = performance.now()+item.remaining;
+    item.id = setTimeout(()=>{
+      timers=timers.filter(x=>x!==item);
+      item.run();
+    },item.remaining);
+  }
+  function resume(){
+    if(paused || dialog.open) return;
+    ph.classList.remove('paused');
+    timers.forEach(schedule);
+    auto();
+  }
   const pause=document.querySelector('#pause');
-  pause.onclick=()=>{paused=!paused;pause.textContent=paused?'再生':'一時停止';auto()};
+  pause.onclick=()=>{paused=!paused;pause.textContent=paused?'再生':'一時停止';if(paused)suspend();else resume()};
   const dialog=document.querySelector('dialog');
-  document.querySelector('#read').onclick=()=>{clearInterval(loop);dialog.showModal()};
-  dialog.onclose=()=>auto();
+  document.querySelector('#read').onclick=()=>{suspend();dialog.showModal()};
+  dialog.onclose=resume;
   PSCENES.forEach((s,i)=>{
     const entry=document.createElement('div');
-    entry.innerHTML='<h3>'+ctrls[i].getAttribute('aria-label')+'</h3>'+s.seq.map(x=>x[1].replace('CLEARDOTS','')).join('');
+    entry.innerHTML='<h3>'+ctrls[i].getAttribute('aria-label')+'</h3>'+s.seq.filter(x=>!x[1].includes('class="dots"')).map(x=>x[1].replace('CLEARDOTS','')).join('');
     document.querySelector('#examples').appendChild(entry);
   });
   function play(i) {
-    if (i === cur) return; cur = i; timers.forEach(clearTimeout); timers = [];
+    if (i === cur) return; cur = i; timers.forEach(item=>clearTimeout(item.id)); timers = [];
     ctrls.forEach(c=>{c.classList.toggle('on',+c.dataset.s===i);c.setAttribute('aria-pressed',+c.dataset.s===i)});
     const S = PSCENES[i];
     H.className = 'chh' + (S.h[2] ? ' g' : ''); H.innerHTML = `${S.h[0]} <i>${S.h[1]}</i>`; Bd.innerHTML = '';
-    S.seq.forEach(([t, html]) => timers.push(setTimeout(() => {
+    S.seq.forEach(([t, html]) => {
+      const run=()=>{
       if (html.startsWith('CLEARDOTS')) { Bd.querySelectorAll('.dots').forEach(d => d.remove()); html = html.slice(9); }
-      const w = document.createElement('div'); w.innerHTML = html; const el = w.firstElementChild; el.classList.add('fade'); Bd.appendChild(el);
-    }, REDUCE ? 0 : t)));
+      const w = document.createElement('div'); w.innerHTML = html; const el = w.firstElementChild; if(!paused && !REDUCE) el.classList.add('fade'); Bd.appendChild(el);
+      };
+      if(paused || REDUCE) { run(); return; }
+      const item={run,remaining:t};
+      timers.push(item);
+      schedule(item);
+    });
     if (opts.onPlay) opts.onPlay(i);
   }
   function auto() { clearInterval(loop); if (!paused && !REDUCE && opts.auto !== false) loop = setInterval(() => play((cur + 1) % 5), opts.interval || 4200); }

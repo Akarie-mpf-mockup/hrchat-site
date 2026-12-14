@@ -287,3 +287,5 @@ footer{border-top:1px solid var(--line);background:#f2fafe}
 #faq summary span{white-space:nowrap}
 @font-face{font-family:"Noto Sans JP";src:url(JP.woff2) format("woff2");font-weight:100 900;font-display:swap}
 @font-face{font-family:"Inter Tight";src:url(EN.woff2) format("woff2");font-weight:100 900;font-display:swap}
+
+.phone.paused *, .phone.paused *::before, .phone.paused *::after {animation-play-state: paused !important}
