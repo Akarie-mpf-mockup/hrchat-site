@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://hrchat.robottte.com/sitemap.xml
