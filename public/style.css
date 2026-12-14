@@ -253,5 +253,8 @@ footer{border-top:1px solid var(--line);background:#f2fafe}
 .ft-top a:after{content:"";width:8px;height:8px;border-top:2px solid #00628f;border-right:2px solid #00628f;transform:rotate(45deg);margin:0 8px}
 .ft-top a:hover,.ft-top a:focus-visible{color:#00628f;text-decoration:underline;text-underline-offset:4px}
 @media(max-width:740px){.ft-top{grid-template-columns:1fr}.ft-top a{font-size:15px;letter-spacing:0}}
+.company-name{font-size:20px;line-height:1.5;font-weight:700;color:var(--ink);padding-top:10px}
+.company-place{font-size:15px;letter-spacing:.02em;margin:7px 0 15px}
+@media(max-width:370px){.company-place{font-size:14px;letter-spacing:0}}
 @font-face{font-family:"Noto Sans JP";src:url(JP.woff2) format("woff2");font-weight:100 900;font-display:swap}
 @font-face{font-family:"Inter Tight";src:url(EN.woff2) format("woff2");font-weight:100 900;font-display:swap}
