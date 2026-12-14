@@ -127,3 +127,11 @@ window.addEventListener('DOMContentLoaded', () => initPhone('ph4'));
 window.addEventListener('load',()=>{
   if(location.hash) requestAnimationFrame(()=>document.getElementById(location.hash.slice(1))?.scrollIntoView());
 });
+
+document.querySelectorAll('[data-event]').forEach(link=>link.addEventListener('click',()=>{
+ if(location.hostname==='hrchat.robottte.com' && window.dataLayer){
+  function track(){window.dataLayer.push(arguments)}
+  track('event',link.dataset.event,{link_location:link.closest('header,section')?.id||'header'});
+ }
+}));
+document.querySelectorAll('details').forEach(d=>d.addEventListener('toggle',()=>{if(ANIM)ScrollTrigger.refresh()}));
