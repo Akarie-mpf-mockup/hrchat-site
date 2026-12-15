@@ -158,7 +158,8 @@ window.addEventListener('load',()=>{
 document.querySelectorAll('[data-event]').forEach(link=>link.addEventListener('click',()=>{
  if(location.hostname==='hrchat.robottte.com' && window.dataLayer){
   function track(){window.dataLayer.push(arguments)}
-  track('event',link.dataset.event,{link_location:link.closest('header,section')?.id||'header'});
+  const locationName = link.closest('footer') ? 'footer' : link.closest('header,section')?.id || 'header';
+  track('event',link.dataset.event,{service:link.hostname==='hrpartner.robottte.com'?'hr-partner':'hr-chat',link_location:locationName});
  }
 }));
 document.querySelectorAll('details').forEach(d=>d.addEventListener('toggle',()=>{if(ANIM)ScrollTrigger.refresh()}));
