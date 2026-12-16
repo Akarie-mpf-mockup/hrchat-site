@@ -1,0 +1,1 @@
+{"name":"hrchat-site","private":true,"type":"module","scripts":{"build":"node scripts/articles.mjs","test":"node --test"},"engines":{"node":">=22"}}

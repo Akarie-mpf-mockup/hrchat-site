@@ -1,38 +1,64 @@
-name: Deploy to GitHub Pages
-
+name: Build and deploy site with private articles
 on:
   push:
-    branches: ["main"]
+    branches: [main]
+  schedule:
+    - cron: '0 0 * * *'
   workflow_dispatch:
-
+    inputs:
+      publish:
+        description: 'Release due articles (maximum two per JST day)'
+        type: boolean
+        default: false
+      initialize_state:
+        description: 'First setup only: create state if absent'
+        type: boolean
+        default: false
 permissions:
   contents: read
   pages: write
   id-token: write
-
 concurrency:
-  group: "pages"
-  cancel-in-progress: true
-
+  group: pages
+  cancel-in-progress: false
 jobs:
   deploy:
+    if: github.ref == 'refs/heads/main'
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
-
+    env:
+      ARTICLE_STATE_GCS_URI: ${{ vars.HRCHAT_ARTICLE_STATE_GCS_URI }}
+      RELEASE_ARTICLES: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publish) }}
+      INITIALIZE_ARTICLE_STATE: ${{ github.event_name == 'workflow_dispatch' && inputs.initialize_state }}
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup Pages
-        uses: actions/configure-pages@v5
-
-      - name: Upload artifact
-        uses: actions/upload-pages-artifact@v3
+      - uses: actions/checkout@v4
         with:
-          path: ./public
-
-      - name: Deploy
-        id: deployment
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm test
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+      - uses: google-github-actions/setup-gcloud@v2
+      - name: Download approved drafts outside public output
+        env:
+          DRAFTS_URI: ${{ vars.HRCHAT_DRAFTS_GCS_URI }}
+        run: |
+          test -n "$DRAFTS_URI"
+          mkdir -p .private/drafts
+          gcloud storage rsync --recursive "$DRAFTS_URI" .private/drafts
+      - run: node scripts/state.mjs load
+      - run: npm run build
+      - name: Persist schedule and released snapshots before deployment
+        run: node scripts/state.mjs save
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+      - id: deployment
         uses: actions/deploy-pages@v4
