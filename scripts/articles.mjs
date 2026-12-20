@@ -69,6 +69,29 @@ export function markdown(body) {
   }).join('\n');
 }
 
+const articleCtas = [
+  ['HRチャットの仕組みを見る', '/#how'],
+  ['導入前のよくある質問を見る', '/#faq'],
+  ['デモ・導入相談の案内を見る', '/#contact'],
+];
+
+function articleBody(body) {
+  const blocks = markdown(body).split('\n').filter(Boolean);
+  const firstParagraph = blocks.findIndex(block => block.startsWith('<p>'));
+  const intro = firstParagraph + 1;
+  const halfway = blocks.length / 2;
+  const headings = blocks.flatMap((block, index) =>
+    index > intro && index < blocks.length - 1 && block.startsWith('<h2>') ? [index] : []);
+  const middle = headings.reduce((nearest, index) =>
+    Math.abs(index - halfway) < Math.abs(nearest - halfway) ? index : nearest,
+  headings[0] ?? Math.max(intro, Math.floor(halfway)));
+  return [blocks.slice(0, intro), blocks.slice(intro, middle), blocks.slice(middle)]
+    .map((section, index) => {
+      const [label, href] = articleCtas[index];
+      return section.join('\n') + `<aside class="article-cta"><a href="${href}">${label}</a></aside>`;
+    }).join('\n');
+}
+
 export function build({state, output, publicDir = 'public', now = new Date()}) {
   validate(state);
   fs.mkdirSync(output, {recursive:true});
@@ -82,7 +105,7 @@ export function build({state, output, publicDir = 'public', now = new Date()}) {
   for (const a of articles) {
     const dir = path.join(output,'articles',a.slug);
     fs.mkdirSync(dir);
-    fs.writeFileSync(path.join(dir,'index.html'), page(a.title,a.description,`/articles/${a.slug}/`,`<article><h1>${escape(a.title)}</h1><time>${day(new Date(a.releasedAt))}</time>${markdown(a.body)}</article>`));
+    fs.writeFileSync(path.join(dir,'index.html'), page(a.title,a.description,`/articles/${a.slug}/`,`<article><h1>${escape(a.title)}</h1><time>${day(new Date(a.releasedAt))}</time>${articleBody(a.body)}</article>`));
   }
   fs.writeFileSync(path.join(output,'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${['/','/articles/',...articles.map(a => `/articles/${a.slug}/`)].map(url => `<url><loc>${base}${url}</loc></url>`).join('')}</urlset>`);
 }
