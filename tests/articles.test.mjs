@@ -33,7 +33,7 @@ test('complete pairs only; persistent slots cross year; no future output; fresh 
  state=prepare({source,state:JSON.parse(JSON.stringify(state)),now:new Date('2027-01-03T10:00:00+09:00')});
  const out=path.join(root,'rebuilt');build({state,output:out,now:new Date('2027-01-03T10:00:00+09:00')});
  const published=state.articles.filter(a=>a.releasedAt),future=state.articles.filter(a=>!a.releasedAt);
- for(const a of published){assert.ok(fs.existsSync(path.join(out,'articles',a.slug,'index.html')));assert.match(fs.readFileSync(path.join(out,'articles',a.slug,'index.html'),'utf8'),/&lt;script&gt;/);}
+ for(const a of published){assert.ok(fs.existsSync(path.join(out,'articles',a.slug,'index.html')));assert.match(fs.readFileSync(path.join(out,'articles',a.slug,'index.html'),'utf8'),/&lt;script&gt;/);assert.match(fs.readFileSync(path.join(out,'articles',a.slug,'index.html'),'utf8'),/gtag\('config','G-SH5W9MBJK0'\)/);}
  for(const a of future){assert.ok(!fs.existsSync(path.join(out,'articles',a.slug)));for(const f of ['articles/index.html','sitemap.xml'])assert.ok(!fs.readFileSync(path.join(out,f),'utf8').includes(`/articles/${a.slug}/`));}
  assert.ok(!fs.existsSync(path.join(out,'state.json')));
  state=prepare({source,state,now:new Date('2027-01-03T10:00:00+09:00'),release:true});assert.equal(state.articles.filter(a=>a.releasedAt).length,4);
