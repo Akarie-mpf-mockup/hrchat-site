@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "standards_version": "0.1.0-candidate",
+  "standards_version": "0.2.0-candidate",
   "source_revision": "",
   "target": "",
   "purpose": "",
@@ -64,7 +64,8 @@
       "path": "",
       "overview": "",
       "actual_size": "",
-      "magnified": ""
+      "magnified": "",
+      "sha256": ""
     },
     {
       "kind": "mobile",
@@ -72,7 +73,8 @@
       "path": "",
       "overview": "",
       "actual_size": "",
-      "magnified": ""
+      "magnified": "",
+      "sha256": ""
     }
   ],
   "remaining": [
@@ -81,5 +83,6 @@
   "human_review": {
     "status": "pending",
     "evidence": ""
-  }
+  },
+  "repository": ""
 }

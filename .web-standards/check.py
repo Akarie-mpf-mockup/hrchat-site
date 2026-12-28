@@ -7,7 +7,7 @@ from pathlib import Path
 import sys
 
 CRITERIA = [f"W{i:02d}" for i in range(1, 13)]
-FILES = {"RULES.md", "VERSION", "check.py", "review-template.json"}
+FILES = {"RULES.md", "VERSION", "check.py", "gate.py", "review-template.json"}
 
 
 def require(ok, message):
@@ -77,8 +77,14 @@ def validate_review(path, version):
         require(isinstance(screen, dict), "invalid screenshot record")
         require(type(screen.get("width")) is int and screen["width"] > 0, "invalid viewport width")
         require(nonempty(screen.get("path")), "missing screenshot path")
-        image = (path.parent / screen["path"]).resolve()
+        relative = Path(screen["path"])
+        require(not relative.is_absolute() and ".." not in relative.parts, "screenshot must stay in review directory")
+        original = path.parent / relative
+        image = original.resolve()
+        require(image.is_relative_to(path.parent.resolve()) and not original.is_symlink(), "linked/outside screenshot refused")
         require(image.is_file() and image.stat().st_size > 0, "missing screenshot file")
+        require(digest(image) == screen.get("sha256"), "screenshot hash mismatch")
+        require(image.read_bytes().startswith(b"\x89PNG\r\n\x1a\n"), "screenshot must be PNG")
         for field in ["overview", "actual_size", "magnified"]:
             require(nonempty(screen.get(field)), "missing visual finding: " + field)
     human = record.get("human_review")
