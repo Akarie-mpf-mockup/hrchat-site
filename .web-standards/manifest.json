@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "version": "0.2.1-candidate",
+  "repository": "hrchat-site",
+  "canonical": "Akarie-mpf-mockup/Design:web-standards",
+  "files": {
+    "RULES.md": "9dec4a0ab2d7ca37facc83395b0b7f69c3cad32effd4e40a3def899c0c473eef",
+    "VERSION": "81054d78f27594074c0f3927a8dbee9e1edc4057497402cd540934e1572950de",
+    "check.py": "855fb352e76cd41814e403e968975998e694b614687bb696baeefadf6640c4c3",
+    "gate.py": "0fc4be918c04bf485c36f635f861fd318f58879d19de60a2b25ab4d08764048c",
+    "review-template.json": "6d11eca7f529cb3ae63be7339357543fb448713e79254c8f6b54078b2da39d7d"
+  }
+}

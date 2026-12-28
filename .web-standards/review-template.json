@@ -1,0 +1,88 @@
+{
+  "schema_version": 1,
+  "standards_version": "0.2.1-candidate",
+  "source_revision": "",
+  "target": "",
+  "purpose": "",
+  "change_summary": "",
+  "fact_comparison": "",
+  "operations": "",
+  "criteria": {
+    "W01": {
+      "status": "pending",
+      "finding": ""
+    },
+    "W02": {
+      "status": "pending",
+      "finding": ""
+    },
+    "W03": {
+      "status": "pending",
+      "finding": ""
+    },
+    "W04": {
+      "status": "pending",
+      "finding": ""
+    },
+    "W05": {
+      "status": "pending",
+      "finding": ""
+    },
+    "W06": {
+      "status": "pending",
+      "finding": ""
+    },
+    "W07": {
+      "status": "pending",
+      "finding": ""
+    },
+    "W08": {
+      "status": "pending",
+      "finding": ""
+    },
+    "W09": {
+      "status": "pending",
+      "finding": ""
+    },
+    "W10": {
+      "status": "pending",
+      "finding": ""
+    },
+    "W11": {
+      "status": "pending",
+      "finding": ""
+    },
+    "W12": {
+      "status": "pending",
+      "finding": ""
+    }
+  },
+  "screenshots": [
+    {
+      "kind": "desktop",
+      "width": 1440,
+      "path": "",
+      "overview": "",
+      "actual_size": "",
+      "magnified": "",
+      "sha256": ""
+    },
+    {
+      "kind": "mobile",
+      "width": 390,
+      "path": "",
+      "overview": "",
+      "actual_size": "",
+      "magnified": "",
+      "sha256": ""
+    }
+  ],
+  "remaining": [
+    "制作後に実行証拠を記録する"
+  ],
+  "human_review": {
+    "status": "pending",
+    "evidence": ""
+  },
+  "repository": ""
+}

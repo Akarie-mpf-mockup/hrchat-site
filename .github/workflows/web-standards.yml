@@ -1,0 +1,19 @@
+# Evidence consistency only; not a replacement for human visual review.
+name: Web standards
+on:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+      - name: Verify placement and source-bound review
+        env:
+          REVIEW_BASE: ${{ github.event.pull_request.base.sha }}
+          REVIEW_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: python3 .web-standards/gate.py --root . --base "$REVIEW_BASE" --head "$REVIEW_HEAD"
