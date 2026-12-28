@@ -4,7 +4,9 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
+import struct
 import sys
+import zlib
 
 CRITERIA = [f"W{i:02d}" for i in range(1, 13)]
 FILES = {"RULES.md", "VERSION", "check.py", "gate.py", "review-template.json"}
@@ -21,6 +23,67 @@ def digest(path):
 
 def nonempty(value):
     return isinstance(value, str) and bool(value.strip())
+
+
+def validate_png(data):
+    """Check PNG structure and decompressed scanlines, not image meaning."""
+    require(data.startswith(b"\x89PNG\r\n\x1a\n"), "screenshot must be PNG")
+    offset, chunks = 8, []
+    while offset < len(data):
+        require(offset + 12 <= len(data), "truncated PNG chunk")
+        length = struct.unpack_from(">I", data, offset)[0]
+        end = offset + 12 + length
+        require(end <= len(data), "truncated PNG chunk data")
+        kind = data[offset + 4:offset + 8]
+        payload = data[offset + 8:end - 4]
+        crc = struct.unpack_from(">I", data, end - 4)[0]
+        require(len(kind) == 4 and all(65 <= c <= 90 or 97 <= c <= 122 for c in kind), "invalid PNG chunk type")
+        require(zlib.crc32(kind + payload) & 0xffffffff == crc, "PNG chunk checksum mismatch")
+        require(kind[0] & 32 or kind in (b"IHDR", b"PLTE", b"IDAT", b"IEND"), "unsupported critical PNG chunk")
+        chunks.append((kind, payload))
+        offset = end
+        if kind == b"IEND":
+            break
+    kinds = [kind for kind, _ in chunks]
+    require(kinds and kinds[0] == b"IHDR" and kinds.count(b"IHDR") == 1
+            and kinds[-1] == b"IEND" and chunks[-1][1] == b"" and offset == len(data), "incomplete PNG structure")
+    header = chunks[0][1]
+    require(len(header) == 13, "invalid PNG header")
+    width, height, depth, color, compression, filtering, interlace = struct.unpack(">IIBBBBB", header)
+    depths = {0: (1, 2, 4, 8, 16), 2: (8, 16), 3: (1, 2, 4, 8), 4: (8, 16), 6: (8, 16)}
+    require(0 < width < 2**31 and 0 < height < 2**31 and depth in depths.get(color, ())
+            and compression == filtering == 0 and interlace in (0, 1), "invalid PNG dimensions or encoding")
+    ids = [i for i, kind in enumerate(kinds) if kind == b"IDAT"]
+    require(ids and ids == list(range(ids[0], ids[-1] + 1)), "missing/nonconsecutive PNG image data")
+    palettes = [i for i, kind in enumerate(kinds) if kind == b"PLTE"]
+    require(len(palettes) <= 1 and (color != 3 or palettes), "invalid PNG palette")
+    if palettes:
+        size = len(chunks[palettes[0]][1])
+        require(color not in (0, 4) and palettes[0] < ids[0] and 0 < size <= 768 and size % 3 == 0
+                and (color != 3 or size // 3 <= 2**depth), "invalid PNG palette")
+    channels = {0: 1, 2: 3, 3: 1, 4: 2, 6: 4}[color]
+    passes = [(0, 0, 1, 1)] if not interlace else [
+        (0, 0, 8, 8), (4, 0, 8, 8), (0, 4, 4, 8), (2, 0, 4, 4),
+        (0, 2, 2, 4), (1, 0, 2, 2), (0, 1, 1, 2)]
+    rows = []
+    for x, y, dx, dy in passes:
+        w, h = max(0, (width - x + dx - 1) // dx), max(0, (height - y + dy - 1) // dy)
+        if w and h:
+            rows.append((h, 1 + (w * channels * depth + 7) // 8))
+    expected = sum(count * size for count, size in rows)
+    require(expected <= 128 * 1024 * 1024, "PNG decoded data exceeds 128 MiB; split the screenshot")
+    decoder = zlib.decompressobj()
+    try:
+        raw = decoder.decompress(b"".join(chunks[i][1] for i in ids), expected + 1)
+    except zlib.error as error:
+        raise ValueError("invalid PNG compressed data") from error
+    require(len(raw) == expected and decoder.eof and not decoder.unused_data and not decoder.unconsumed_tail,
+            "invalid PNG scanline length or compressed stream")
+    offset = 0
+    for count, size in rows:
+        for _ in range(count):
+            require(raw[offset] <= 4, "invalid PNG scanline filter")
+            offset += size
 
 
 def validate(root, review=None):
@@ -45,6 +108,8 @@ def validate(root, review=None):
         block = text.split("<!-- web-standards:start -->", 1)[1].split("<!-- web-standards:end -->", 1)[0]
         for ref in [".web-standards/RULES.md", "site-profile.md"]:
             require(ref in block, "missing reference: " + adapter + " " + ref)
+        if adapter == "CLAUDE.md":
+            require("@AGENTS.md" in block.splitlines(), "missing import of existing AGENTS instructions")
     require(not (root / "AGENTS.override.md").exists(), "root override masks AGENTS.md; review before adoption")
     profile = (root / "site-profile.md").read_bytes().decode("utf-8")
     require("repository: " + manifest["repository"] in profile, "profile belongs to another repository")
@@ -84,7 +149,7 @@ def validate_review(path, version):
         require(image.is_relative_to(path.parent.resolve()) and not original.is_symlink(), "linked/outside screenshot refused")
         require(image.is_file() and image.stat().st_size > 0, "missing screenshot file")
         require(digest(image) == screen.get("sha256"), "screenshot hash mismatch")
-        require(image.read_bytes().startswith(b"\x89PNG\r\n\x1a\n"), "screenshot must be PNG")
+        validate_png(image.read_bytes())
         for field in ["overview", "actual_size", "magnified"]:
             require(nonempty(screen.get(field)), "missing visual finding: " + field)
     human = record.get("human_review")

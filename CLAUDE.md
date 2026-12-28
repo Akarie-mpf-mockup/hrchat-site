@@ -1,6 +1,7 @@
 <!-- web-standards:start -->
 ## Web制作の共通基準
 
+@AGENTS.md
 @.web-standards/RULES.md
 @site-profile.md
 

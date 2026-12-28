@@ -41,6 +41,15 @@ def product_tree(root, commit):
     return entries
 
 
+def committed_evidence(root, head, path):
+    name = path.relative_to(root).as_posix()
+    entry = git(root, "ls-tree", "-z", head, "--", name).rstrip(b"\0")
+    metadata, _, stored_name = entry.partition(b"\t")
+    require(stored_name == name.encode("utf-8") and metadata.split()[:2] in
+            ([b"100644", b"blob"], [b"100755", b"blob"]), "evidence is not committed as a regular file: " + name)
+    require(git(root, "show", head + ":" + name) == path.read_bytes(), "evidence differs from committed source: " + name)
+
+
 def review_gate(root, base, head):
     result = validate(root)
     revision(root, base)
@@ -54,8 +63,11 @@ def review_gate(root, base, head):
     review = root / ".web-standards/reviews/current.json"
     require(review.is_file() and not review.is_symlink() and review.resolve().is_relative_to(root.resolve()),
             "product changes require .web-standards/reviews/current.json")
+    committed_evidence(root, head, review)
     validate_review(review, result["version"])
     record = json.loads(review.read_text(encoding="utf-8"))
+    for screen in record["screenshots"]:
+        committed_evidence(root, head, review.parent / screen["path"])
     require(record.get("repository") == result["repository"], "review repository mismatch")
     reviewed = revision(root, record.get("source_revision", ""))
     require(subprocess.run(["git", "-C", str(root), "merge-base", "--is-ancestor", reviewed, head],
