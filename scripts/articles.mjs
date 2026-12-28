@@ -92,6 +92,9 @@ function articleBody(body) {
     }).join('\n');
 }
 
+// Articles have their own HTML, so they need the same GA4 tag as public/index.html.
+const analytics = `<script>if(location.hostname==='hrchat.robottte.com'){const tag=document.createElement('script');tag.async=true;tag.src='https://www.googletagmanager.com/gtag/js?id=G-SH5W9MBJK0';document.head.append(tag);window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-SH5W9MBJK0');document.addEventListener('click',event=>{const link=event.target.closest?.('.article-cta a');if(link)gtag('event','cta_click',{cta_location:'article',link_target:link.hash.slice(1)})})}</script>`;
+
 export function build({state, output, publicDir = 'public', now = new Date()}) {
   validate(state);
   fs.mkdirSync(output, {recursive:true});
@@ -99,7 +102,7 @@ export function build({state, output, publicDir = 'public', now = new Date()}) {
   fs.cpSync(publicDir, output, {recursive:true});
   const base = 'https://hrchat.robottte.com';
   const articles = state.articles.filter(a => a.releasedAt && Date.parse(a.releasedAt) <= +now && Date.parse(a.publishAt) <= +now).sort((a,b) => b.releasedAt.localeCompare(a.releasedAt));
-  const page = (title, description, url, body) => `<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escape(title)}｜HRチャット</title><meta name="description" content="${escape(description)}"><link rel="canonical" href="${base}${url}"><link rel="stylesheet" href="/articles.css"><body><header><a href="/">HRチャット</a> / <a href="/articles/">記事一覧</a></header><main>${body}</main></body></html>`;
+  const page = (title, description, url, body) => `<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escape(title)}｜HRチャット</title><meta name="description" content="${escape(description)}"><link rel="canonical" href="${base}${url}"><link rel="stylesheet" href="/articles.css">${analytics}<body><header><a href="/">HRチャット</a> / <a href="/articles/">記事一覧</a></header><main>${body}</main></body></html>`;
   fs.mkdirSync(path.join(output,'articles'), {recursive:true});
   fs.writeFileSync(path.join(output,'articles/index.html'), page('記事一覧','採用チャットボットに関する記事','/articles/',`<h1>記事一覧</h1>${articles.length ? articles.map(a => `<article><h2><a href="/articles/${a.slug}/">${escape(a.title)}</a></h2><time>${day(new Date(a.releasedAt))}</time><p>${escape(a.description)}</p></article>`).join('') : '<p>記事は準備中です。</p>'}`));
   for (const a of articles) {
